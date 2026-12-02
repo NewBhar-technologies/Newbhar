@@ -1,7 +1,7 @@
 import fs from "fs";
 
 const html = fs.readFileSync(".next/server/app/index.html", "utf8");
-const match = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+const match = html.match(/<script\b[^>]*\stype="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/);
 
 if (!match) {
   console.error("FAIL: application/ld+json script tag not found!");
@@ -9,6 +9,11 @@ if (!match) {
 }
 
 const json = JSON.parse(match[1]);
+if (json["@context"] !== "https://schema.org" || !Array.isArray(json["@graph"]) || Object.hasOwn(json, "")) {
+  console.error("FAIL: Expected top-level @context and @graph with no empty key");
+  process.exit(1);
+}
+
 console.log("SUCCESS: JSON-LD parsed validly!");
 console.log("Schema Context:", json["@context"]);
 
@@ -21,6 +26,12 @@ if (!org) {
 console.log("Organization Name:", org.name);
 console.log("Organization URL:", org.url);
 console.log("Organization Logo:", JSON.stringify(org.logo, null, 2));
+
+const website = json["@graph"].find((item) => item["@type"] === "WebSite");
+if (!website || !org["@id"] || website.publisher?.["@id"] !== org["@id"]) {
+  console.error("FAIL: WebSite publisher does not reference the Organization");
+  process.exit(1);
+}
 
 if (org.logo["@type"] !== "ImageObject") {
   console.error("FAIL: logo is not an ImageObject");
