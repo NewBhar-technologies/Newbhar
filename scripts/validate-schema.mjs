@@ -1,25 +1,24 @@
 import fs from "fs";
 
 const html = fs.readFileSync(".next/server/app/index.html", "utf8");
-const match = html.match(/<script\b[^>]*\stype="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/);
+const matches = [...html.matchAll(/<script\b[^>]*\stype="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)];
 
-if (!match) {
+if (matches.length === 0) {
   console.error("FAIL: application/ld+json script tag not found!");
   process.exit(1);
 }
 
-const json = JSON.parse(match[1]);
-if (json["@context"] !== "https://schema.org" || !Array.isArray(json["@graph"]) || Object.hasOwn(json, "")) {
-  console.error("FAIL: Expected top-level @context and @graph with no empty key");
+const schemas = matches.map((match) => JSON.parse(match[1]));
+if (schemas.some((schema) => schema["@context"] !== "https://schema.org" || !schema["@type"] || Object.hasOwn(schema, ""))) {
+  console.error("FAIL: Expected top-level @context and @type with no empty key");
   process.exit(1);
 }
 
 console.log("SUCCESS: JSON-LD parsed validly!");
-console.log("Schema Context:", json["@context"]);
 
-const org = json["@graph"].find((item) => item["@type"] === "Organization");
+const org = schemas.find((item) => item["@type"] === "Organization");
 if (!org) {
-  console.error("FAIL: Organization entity not found in @graph");
+  console.error("FAIL: Organization script not found");
   process.exit(1);
 }
 
@@ -27,7 +26,7 @@ console.log("Organization Name:", org.name);
 console.log("Organization URL:", org.url);
 console.log("Organization Logo:", JSON.stringify(org.logo, null, 2));
 
-const website = json["@graph"].find((item) => item["@type"] === "WebSite");
+const website = schemas.find((item) => item["@type"] === "WebSite");
 if (!website || !org["@id"] || website.publisher?.["@id"] !== org["@id"]) {
   console.error("FAIL: WebSite publisher does not reference the Organization");
   process.exit(1);

@@ -15,70 +15,68 @@ const logoUrl = `${siteUrl}/logo-512.png`;
 const organizationId = `${siteUrl}/#organization`;
 const websiteId = `${siteUrl}/#website`;
 
-const structuredData = {
+const organizationSchema = {
   "@context": "https://schema.org",
-  "@graph": [
+  "@type": "Organization",
+  "@id": organizationId,
+  name: SITE.name,
+  alternateName: "Newbhar",
+  url: `${siteUrl}/`,
+  logo: {
+    "@type": "ImageObject",
+    "@id": `${siteUrl}/#logo`,
+    url: logoUrl,
+    contentUrl: logoUrl,
+    width: 512,
+    height: 512,
+    caption: `${SITE.name} Official Company Logo`,
+  },
+  image: {
+    "@type": "ImageObject",
+    url: `${siteUrl}/newbhar-banner.jpg`,
+    width: 1200,
+    height: 630,
+    caption: `${SITE.name} Official Website Banner`,
+  },
+  description: siteDescription,
+  email: SITE.infoEmail || "info@newbhar.com",
+  contactPoint: [
     {
-      "@type": "Organization",
-      "@id": organizationId,
-      name: SITE.name,
-      alternateName: "Newbhar",
-      url: `${siteUrl}/`,
-      logo: {
-        "@type": "ImageObject",
-        "@id": `${siteUrl}/#logo`,
-        url: logoUrl,
-        contentUrl: logoUrl,
-        width: 512,
-        height: 512,
-        caption: `${SITE.name} Official Company Logo`,
-      },
-      image: {
-        "@type": "ImageObject",
-        url: `${siteUrl}/newbhar-banner.jpg`,
-        width: 1200,
-        height: 630,
-        caption: `${SITE.name} Official Website Banner`,
-      },
-      description: siteDescription,
-      email: SITE.infoEmail || "info@newbhar.com",
-      contactPoint: [
-        {
-          "@type": "ContactPoint",
-          contactType: "general inquiries",
-          email: "info@newbhar.com",
-          availableLanguage: ["English", "Hindi"],
-        },
-        {
-          "@type": "ContactPoint",
-          contactType: "customer contact",
-          email: "contact@newbhar.com",
-          availableLanguage: ["English", "Hindi"],
-        },
-        {
-          "@type": "ContactPoint",
-          contactType: "technical support",
-          email: "support@newbhar.com",
-          availableLanguage: ["English", "Hindi"],
-        },
-      ],
-      areaServed: {
-        "@type": "Country",
-        name: "India",
-      },
+      "@type": "ContactPoint",
+      contactType: "general inquiries",
+      email: "info@newbhar.com",
+      availableLanguage: ["English", "Hindi"],
     },
     {
-      "@type": "WebSite",
-      "@id": websiteId,
-      name: SITE.name,
-      alternateName: "Newbhar",
-      url: `${siteUrl}/`,
-      inLanguage: "en-IN",
-      publisher: {
-        "@id": organizationId,
-      },
+      "@type": "ContactPoint",
+      contactType: "customer contact",
+      email: "contact@newbhar.com",
+      availableLanguage: ["English", "Hindi"],
+    },
+    {
+      "@type": "ContactPoint",
+      contactType: "technical support",
+      email: "support@newbhar.com",
+      availableLanguage: ["English", "Hindi"],
     },
   ],
+  areaServed: {
+    "@type": "Country",
+    name: "India",
+  },
+};
+
+const websiteSchema = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "@id": websiteId,
+  name: SITE.name,
+  alternateName: "Newbhar",
+  url: `${siteUrl}/`,
+  inLanguage: "en-IN",
+  publisher: {
+    "@id": organizationId,
+  },
 };
 
 export const metadata = {
@@ -130,13 +128,6 @@ export const metadata = {
         alt: `${SITE.name} - Custom Software & Digital Engineering`,
         type: "image/jpeg",
       },
-      {
-        url: logoUrl,
-        width: 512,
-        height: 512,
-        alt: `${SITE.name} logo`,
-        type: "image/png",
-      },
     ],
   },
 
@@ -176,13 +167,15 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en-IN">
       <head>
-        <script
-          id="newbhar-structured-data"
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
-          }}
-        />
+        {[organizationSchema, websiteSchema].map((schema) => (
+          <script
+            key={schema["@id"]}
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: JSON.stringify(schema).replace(/</g, "\\u003c"),
+            }}
+          />
+        ))}
       </head>
 
       <body className="bg-background font-sans text-foreground antialiased">
